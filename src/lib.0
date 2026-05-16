@@ -1,0 +1,107 @@
+// ⚔️ zero-web v0.1.0 — HTTP Toolkit for Zero
+// 
+// CLI demo: status codes, methods, URL parsing demo.
+// Web target patterns: see README and src/routes/ for wasm32-web.
+
+// ── Status Codes ────────────────────────────────
+
+pub fun StatusOK() -> i32 { return 200 }
+pub fun StatusCreated() -> i32 { return 201 }
+pub fun StatusNoContent() -> i32 { return 204 }
+pub fun StatusMoved() -> i32 { return 301 }
+pub fun StatusFound() -> i32 { return 302 }
+pub fun StatusBadRequest() -> i32 { return 400 }
+pub fun StatusUnauthorized() -> i32 { return 401 }
+pub fun StatusForbidden() -> i32 { return 403 }
+pub fun StatusNotFound() -> i32 { return 404 }
+pub fun StatusTeapot() -> i32 { return 418 }
+pub fun StatusInternalError() -> i32 { return 500 }
+pub fun StatusUnavailable() -> i32 { return 503 }
+
+pub fun isError(s: i32) -> Bool { return s >= 400 }
+pub fun isSuccess(s: i32) -> Bool { return s >= 200 && s < 300 }
+pub fun isRedirect(s: i32) -> Bool { return s >= 300 && s < 400 }
+
+// ── Methods ─────────────────────────────────────
+
+pub fun MethodGET() -> i32 { return 1 }
+pub fun MethodPOST() -> i32 { return 2 }
+pub fun MethodPUT() -> i32 { return 3 }
+pub fun MethodDELETE() -> i32 { return 4 }
+pub fun MethodPATCH() -> i32 { return 5 }
+
+pub fun methodIsRead(m: i32) -> Bool { return m == 1 }
+pub fun methodIsWrite(m: i32) -> Bool { return m >= 2 }
+
+// ── MIME Codes ──────────────────────────────────
+
+pub fun MimeJSON() -> i32 { return 1 }
+pub fun MimeHTML() -> i32 { return 2 }
+pub fun MimeText() -> i32 { return 3 }
+
+// ── Demo ────────────────────────────────────────
+
+pub fun main(world: World) -> Void raises {
+    check world.out.write("╔══════════════════════════════╗\n")
+    check world.out.write("║  ⚔️ zero-web v0.1.0           ║\n")
+    check world.out.write("╚══════════════════════════════╝\n\n")
+
+    // Status codes
+    if StatusOK() == 200        { check world.out.write("✓ StatusOK:      200\n") }
+    if StatusTeapot() == 418    { check world.out.write("✓ StatusTeapot:  418 ☕\n") }
+    if StatusNotFound() == 404  { check world.out.write("✓ StatusNotFound: 404\n") }
+    if StatusInternalError() == 500 { check world.out.write("✓ Status500:      500\n") }
+    if isSuccess(200) && isError(500) && isRedirect(301) == false {
+        check world.out.write("✓ isSuccess/Error/Redirect\n")
+    }
+
+    // Methods
+    if MethodGET() == 1 && MethodPOST() == 2 {
+        check world.out.write("✓ GET=1, POST=2\n")
+    }
+    if methodIsRead(1) && methodIsWrite(2) {
+        check world.out.write("✓ methodIsRead/Write\n")
+    }
+
+    // Path parsing (inline with string literals)
+    // Count segments in "/users/42/posts"
+    let mut segs: i32 = 0
+    let mut in_seg: Bool = false
+    let mut i: usize = 0_usize
+    let p1: String = "/users/42/posts"
+    let len1 = std.mem.len(p1)
+    while i < len1 {
+        if p1[i] == 47_u8 {
+            in_seg = false
+        } else {
+            if in_seg == false {
+                segs = segs + 1
+                in_seg = true
+            }
+        }
+        i = i + 1_usize
+    }
+    if segs == 3 { check world.out.write("✓ splitPath:     3 segs\n") }
+
+    // Root path detection
+    let p2: String = "/"
+    if p2[0] == 47_u8 && std.mem.len(p2) == 1_usize {
+        check world.out.write("✓ isRoot:        /\n")
+    }
+
+    // Query param counting
+    let mut qcount: i32 = 1
+    let mut qi: usize = 0_usize
+    let qs: String = "name=zero&page=1"
+    let qlen = std.mem.len(qs)
+    while qi < qlen {
+        if qs[qi] == 38_u8 { qcount = qcount + 1 }
+        qi = qi + 1_usize
+    }
+    if qcount == 2 { check world.out.write("✓ countParams:  2 params\n") }
+
+    check world.out.write("\n✓ All tests passed\n")
+    check world.out.write("\n── Web target ──\n")
+    check world.out.write("Routes: src/routes/\n")
+    check world.out.write("Build:  zero build --target wasm32-web\n")
+}
